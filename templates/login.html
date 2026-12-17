@@ -1,0 +1,90 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>Login | CampusFix Pro</title>
+
+    <link rel="stylesheet"
+    href="{{ url_for('static', filename='css/style.css') }}">
+</head>
+
+<body class="login-page">
+
+    <nav class="navbar">
+        <a href="/" class="brand">
+            <span class="brand-icon">C</span>
+            CampusFix <span class="teal">Pro</span>
+        </a>
+
+        <a href="/" class="secondary-btn">← Back to Home</a>
+    </nav>
+
+    <main class="login-container">
+
+        <div class="login-card">
+
+            <div class="login-logo">C</div>
+
+            <span class="eyebrow">WELCOME BACK</span>
+
+            <h1>Login to your account</h1>
+
+            <p class="login-description">
+                Access your campus maintenance portal.
+            </p>
+
+            <form action="/login" method="POST">
+
+                {% with messages = get_flashed_messages() %}
+                    {% for message in messages %}
+                        <p>{{ message }}</p>
+                    {% endfor %}
+                {% endwith %}
+
+                <label for="role">Login as</label>
+
+                <select id="role" name="role" required>
+                    <option value="student">Student</option>
+                    <option value="admin">Administrator</option>
+                </select>
+
+                <label for="email">Email Address</label>
+
+                <input
+                    type="email"
+                    id="email"
+                    name="email"
+                    placeholder="Enter your email address"
+                    required
+                >
+
+                <label for="password">Password</label>
+
+                <input
+                    type="password"
+                    id="password"
+                    name="password"
+                    placeholder="Enter your password"
+                    required
+                >
+
+                <button type="submit" class="login-submit">
+                    Login to CampusFix →
+                </button>
+
+            </form>
+
+            <div class="login-footer">
+                <p>CampusFix Pro</p>
+                <span>Making campus maintenance smarter.</span>
+            </div>
+
+        </div>
+
+    </main>
+
+</body>
+</html>

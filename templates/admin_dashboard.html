@@ -1,0 +1,195 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>Admin Dashboard | CampusFix Pro</title>
+
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+</head>
+
+<body>
+
+    <nav class="navbar">
+        <h2>CampusFix Pro</h2>
+        <div>
+            <span>Welcome, {{ session['user_name'] }}</span>
+            <a href="{{ url_for('logout') }}">Logout</a>
+        </div>
+    </nav>
+
+    <main class="dashboard-container">
+
+        <h1>Admin Dashboard</h1>
+        <p>Manage campus maintenance issues and student feedback.</p>
+
+        {% with messages = get_flashed_messages() %}
+            {% for message in messages %}
+                <p>{{ message }}</p>
+            {% endfor %}
+        {% endwith %}
+
+        <section class="stats-container">
+
+            <div class="stat-card">
+                <h3>Total Issues</h3>
+                <p>{{ stats.total or 0 }}</p>
+            </div>
+
+            <div class="stat-card">
+                <h3>Pending</h3>
+                <p>{{ stats.pending or 0 }}</p>
+            </div>
+
+            <div class="stat-card">
+                <h3>In Progress</h3>
+                <p>{{ stats.in_progress or 0 }}</p>
+            </div>
+
+            <div class="stat-card">
+                <h3>Resolved</h3>
+                <p>{{ stats.resolved or 0 }}</p>
+            </div>
+
+        </section>
+
+        <h2>Reported Issues</h2>
+
+        <div class="table-container">
+
+            <table>
+
+                <thead>
+                    <tr>
+                        <th>ID</th>
+                        <th>Student</th>
+                        <th>Issue</th>
+                        <th>Category</th>
+                        <th>Location</th>
+                        <th>Priority</th>
+                        <th>Issue Image</th>
+                        <th>Status & Resolution</th>
+                        <th>Date</th>
+                        <th>Student Feedback</th>
+                    </tr>
+                </thead>
+
+                <tbody>
+
+                    {% for issue in issues %}
+
+                    <tr>
+
+                        <td>{{ issue.id }}</td>
+
+                        <td>
+                            <strong>{{ issue.student_name }}</strong>
+                            <br>
+                            <small>{{ issue.student_email }}</small>
+                        </td>
+
+                        <td>{{ issue.title }}</td>
+
+                        <td>{{ issue.category }}</td>
+
+                        <td>{{ issue.location }}</td>
+
+                        <td>{{ issue.priority }}</td>
+
+                        <td>
+                            {% if issue.image %}
+
+                                <a href="{{ url_for('static', filename='uploads/' + issue.image) }}" target="_blank">
+                                    <img
+                                        src="{{ url_for('static', filename='uploads/' + issue.image) }}"
+                                        alt="Issue Image"
+                                        width="80"
+                                        style="border-radius: 8px;"
+                                    >
+                                </a>
+
+                            {% else %}
+
+                                <small>No image uploaded</small>
+
+                            {% endif %}
+                        </td>
+
+                        <td>
+
+                            <form action="{{ url_for('update_issue', issue_id=issue.id) }}" method="POST">
+
+                                <select name="status" required>
+
+                                    <option value="Pending"
+                                        {% if issue.status == 'Pending' %}selected{% endif %}>
+                                        Pending
+                                    </option>
+
+                                    <option value="In Progress"
+                                        {% if issue.status == 'In Progress' %}selected{% endif %}>
+                                        In Progress
+                                    </option>
+
+                                    <option value="Resolved"
+                                        {% if issue.status == 'Resolved' %}selected{% endif %}>
+                                        Resolved
+                                    </option>
+
+                                </select>
+
+                                <textarea
+                                    name="resolution"
+                                    placeholder="Enter resolution details..."
+                                    rows="2">{{ issue.resolution or '' }}</textarea>
+
+                                <button type="submit" class="login-submit">
+                                    Update Issue
+                                </button>
+
+                            </form>
+
+                        </td>
+
+                        <td>{{ issue.created_at }}</td>
+
+                        <td>
+
+                            {% if issue.feedback_rating %}
+
+                                <strong>{{ issue.feedback_rating }}/5 ⭐</strong>
+
+                                <p>
+                                    {{ issue.feedback_comment or 'No comment provided.' }}
+                                </p>
+
+                            {% else %}
+
+                                <small>No feedback yet</small>
+
+                            {% endif %}
+
+                        </td>
+
+                    </tr>
+
+                    {% else %}
+
+                    <tr>
+                        <td colspan="10">No issues reported yet.</td>
+                    </tr>
+
+                    {% endfor %}
+
+                </tbody>
+
+            </table>
+
+        </div>
+
+    </main>
+
+</body>
+</html>

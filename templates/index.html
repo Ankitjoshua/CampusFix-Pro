@@ -1,0 +1,162 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>CampusFix Pro | Smart Campus</title>
+
+    <link rel="stylesheet"
+    href="{{ url_for('static', filename='css/style.css') }}">
+</head>
+
+<body>
+
+    <nav class="navbar">
+        <a href="/" class="brand">
+            <span class="brand-icon">C</span>
+            CampusFix <span class="teal">Pro</span>
+        </a>
+
+        <div class="nav-links">
+            <a href="#home">Home</a>
+            <a href="#features">Features</a>
+            <a href="#how-it-works">How it Works</a>
+            <a href="#about">About</a>
+        </div>
+
+        <a href="{{ url_for('login') }}" class="login-btn">Login ↗</a>
+    </nav>
+
+    <main>
+
+        <section class="hero" id="home">
+
+            <div class="hero-content">
+
+                <span class="eyebrow">
+                    ● SMARTER CAMPUS. BETTER EXPERIENCE.
+                </span>
+
+                <h1>
+                    Your campus,<br>
+                    <span class="teal">without the problems.</span>
+                </h1>
+
+                <p>
+                    Report campus maintenance issues,
+                    track their progress and stay updated
+                    through one simple platform.
+                </p>
+
+                <div class="hero-buttons">
+    <a href="{{ url_for('register') }}" class="primary-btn">
+        Get Started →
+    </a>
+
+                    <a href="#features" class="secondary-btn">
+                        Explore Platform
+                    </a>
+                </div>
+
+            </div>
+
+            <div class="hero-visual">
+
+                <div class="dashboard-card">
+
+                    <div class="card-top">
+                        <span>ISSUE OVERVIEW</span>
+                        <span class="live">● LIVE</span>
+                    </div>
+
+                    <h2>Campus at a glance</h2>
+
+                    <div class="stats">
+
+                        <div class="stat">
+                            <span>Reported</span>
+                            <strong>24</strong>
+                        </div>
+
+                        <div class="stat">
+                            <span>In Progress</span>
+                            <strong>08</strong>
+                        </div>
+
+                        <div class="stat">
+                            <span>Resolved</span>
+                            <strong>16</strong>
+                        </div>
+
+                    </div>
+
+                    <div class="progress-info">
+                        <span>Resolution overview</span>
+                        <strong>67%</strong>
+                    </div>
+
+                    <div class="progress-bar">
+                        <div></div>
+                    </div>
+
+                    <p>A better way to keep your campus running.</p>
+
+                </div>
+
+            </div>
+
+        </section>
+
+        <section class="features" id="features">
+
+            <div class="section-heading">
+                <span>WHAT WE OFFER</span>
+                <h2>Everything in one place.</h2>
+                <p>Simple tools to make campus maintenance easier.</p>
+            </div>
+
+            <div class="feature-grid">
+
+                <article class="feature-card">
+                    <div class="feature-icon">＋</div>
+                    <h3>Report Issues</h3>
+                    <p>Submit maintenance complaints with
+                    descriptions and locations.</p>
+                </article>
+
+                <article class="feature-card">
+                    <div class="feature-icon">↗</div>
+                    <h3>Track Progress</h3>
+                    <p>Follow reported issues and check
+                    their current status.</p>
+                </article>
+
+                <article class="feature-card">
+                    <div class="feature-icon">✓</div>
+                    <h3>Get Resolutions</h3>
+                    <p>Stay informed when campus problems
+                    are successfully resolved.</p>
+                </article>
+
+            </div>
+
+        </section>
+
+        <section class="how-section" id="how-it-works">
+            <span>HOW IT WORKS</span>
+            <h2>Three simple steps.</h2>
+            <p>Report. Track. Resolve.</p>
+        </section>
+
+    </main>
+
+    <footer id="about">
+        <strong>CampusFix <span class="teal">Pro</span></strong>
+        <p>Making campus maintenance smarter.</p>
+        <span>© 2026 CampusFix Pro</span>
+    </footer>
+
+</body>
+</html>

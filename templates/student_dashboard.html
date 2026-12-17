@@ -1,0 +1,241 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>Student Dashboard | CampusFix Pro</title>
+
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+</head>
+
+<body>
+
+    <nav class="navbar">
+
+        <a href="/" class="brand">
+            <span class="brand-icon">C</span>
+            CampusFix <span class="teal">Pro</span>
+        </a>
+
+        <div class="nav-links">
+            <span>Student Panel</span>
+            <a href="/logout" class="login-btn">Logout ↗</a>
+        </div>
+
+    </nav>
+
+    <main class="student-dashboard">
+
+        {% with messages = get_flashed_messages() %}
+            {% for message in messages %}
+                <p class="flash-message">{{ message }}</p>
+            {% endfor %}
+        {% endwith %}
+
+        <section class="student-welcome">
+
+            <span class="eyebrow">STUDENT DASHBOARD</span>
+
+            <h1>Welcome, {{ session['user_name'] }}!</h1>
+
+            <p>Report campus issues and keep track of their progress.</p>
+
+        </section>
+
+        <section class="student-stats">
+
+            <div class="student-stat-card">
+                <span>My Total Issues</span>
+                <h2>{{ stats['total'] or 0 }}</h2>
+            </div>
+
+            <div class="student-stat-card">
+                <span>Pending</span>
+                <h2>{{ stats['pending'] or 0 }}</h2>
+            </div>
+
+            <div class="student-stat-card">
+                <span>In Progress</span>
+                <h2>{{ stats['in_progress'] or 0 }}</h2>
+            </div>
+
+            <div class="student-stat-card">
+                <span>Resolved</span>
+                <h2>{{ stats['resolved'] or 0 }}</h2>
+            </div>
+
+        </section>
+
+        <section class="student-actions">
+
+            <h2>Quick Actions</h2>
+
+            <div class="student-action-card">
+                <h3>Report a Campus Issue</h3>
+                <p>Report maintenance problems around your campus.</p>
+                <a href="/report-issue" class="primary-btn">Report an Issue →</a>
+            </div>
+
+        </section>
+
+        <section class="student-issues">
+
+            <h2>My Reported Issues</h2>
+
+            {% if issues %}
+
+                <div class="table-container">
+
+                    <table class="issues-table">
+
+                        <thead>
+                            <tr>
+                                <th>ID</th>
+                                <th>Issue Title</th>
+                                <th>Category</th>
+                                <th>Location</th>
+                                <th>Priority</th>
+                                <th>Issue Image</th>
+                                <th>Status</th>
+                                <th>Admin Resolution</th>
+                                <th>Date Reported</th>
+                                <th>Feedback</th>
+                            </tr>
+                        </thead>
+
+                        <tbody>
+
+                            {% for issue in issues %}
+
+                            <tr>
+
+                                <td>{{ issue.id }}</td>
+
+                                <td>{{ issue.title }}</td>
+
+                                <td>{{ issue.category }}</td>
+
+                                <td>{{ issue.location }}</td>
+
+                                <td>{{ issue.priority }}</td>
+
+                                <td>
+                                    {% if issue.image %}
+
+                                        <a href="{{ url_for('static', filename='uploads/' + issue.image) }}" target="_blank">
+                                            <img
+                                                src="{{ url_for('static', filename='uploads/' + issue.image) }}"
+                                                alt="Issue Image"
+                                                width="80"
+                                                style="border-radius: 8px;"
+                                            >
+                                        </a>
+
+                                    {% else %}
+
+                                        <small>No image uploaded</small>
+
+                                    {% endif %}
+                                </td>
+
+                                <td>{{ issue.status }}</td>
+
+                                <td>
+                                    {{ issue.resolution or 'No resolution provided yet' }}
+                                </td>
+
+                                <td>{{ issue.created_at }}</td>
+
+                                <td>
+
+                                    {% if issue.status == 'Resolved' %}
+
+                                        {% if issue.feedback_rating %}
+
+                                            <strong>
+                                                {{ issue.feedback_rating }}/5 ⭐
+                                            </strong>
+
+                                            <p>
+                                                {{ issue.feedback_comment or 'No comment provided.' }}
+                                            </p>
+
+                                            <small>Feedback submitted</small>
+
+                                        {% else %}
+
+                                            <form
+                                                action="{{ url_for('submit_feedback', issue_id=issue.id) }}"
+                                                method="POST"
+                                                class="feedback-form"
+                                            >
+
+                                                <label for="rating-{{ issue.id }}">
+                                                    Rate your experience
+                                                </label>
+
+                                                <select
+                                                    name="rating"
+                                                    id="rating-{{ issue.id }}"
+                                                    required
+                                                >
+                                                    <option value="">Select rating</option>
+                                                    <option value="1">1 - Poor</option>
+                                                    <option value="2">2 - Fair</option>
+                                                    <option value="3">3 - Good</option>
+                                                    <option value="4">4 - Very Good</option>
+                                                    <option value="5">5 - Excellent</option>
+                                                </select>
+
+                                                <textarea
+                                                    name="comment"
+                                                    placeholder="Write your feedback..."
+                                                    rows="3"
+                                                ></textarea>
+
+                                                <button
+                                                    type="submit"
+                                                    class="login-submit"
+                                                >
+                                                    Submit Feedback
+                                                </button>
+
+                                            </form>
+
+                                        {% endif %}
+
+                                    {% else %}
+
+                                        <small>Available after resolution</small>
+
+                                    {% endif %}
+
+                                </td>
+
+                            </tr>
+
+                            {% endfor %}
+
+                        </tbody>
+
+                    </table>
+
+                </div>
+
+            {% else %}
+
+                <div class="student-empty">
+                    <h3>No issues reported yet</h3>
+                    <p>Your submitted maintenance requests will appear here.</p>
+                </div>
+
+            {% endif %}
+
+        </section>
+
+    </main>
+
+</body>
+</html>

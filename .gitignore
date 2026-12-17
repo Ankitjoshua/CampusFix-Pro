@@ -1,0 +1,13 @@
+.venv/
+venv/
+env/
+__pycache__/
+*.py[cod]
+.env
+.env.*
+database/campusfix.db
+static/uploads/*
+!static/uploads/.gitkeep
+.vscode/
+.DS_Store
+Thumbs.db

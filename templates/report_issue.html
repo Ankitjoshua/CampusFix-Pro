@@ -1,0 +1,110 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>Report an Issue | CampusFix Pro</title>
+
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+</head>
+
+<body>
+
+    <nav class="navbar">
+
+        <a href="/student-dashboard" class="brand">
+            <span class="brand-icon">C</span>
+            CampusFix <span class="teal">Pro</span>
+        </a>
+
+        <div class="nav-links">
+            <span>Student Panel</span>
+            <a href="/logout" class="login-btn">Logout ↗</a>
+        </div>
+
+    </nav>
+
+    <main class="report-container">
+
+        <section class="report-heading">
+            <span class="eyebrow">ISSUE REPORTING</span>
+            <h1>Report a Campus Issue</h1>
+            <p>Help us keep your campus safe, clean and functional.</p>
+        </section>
+
+        <section class="report-card">
+{% with messages = get_flashed_messages() %}
+    {% for message in messages %}
+        <p class="flash-message">{{ message }}</p>
+    {% endfor %}
+{% endwith %}
+            <form action="/report-issue" method="POST" enctype="multipart/form-data">
+
+                <label for="title">Issue Title</label>
+                <input
+                    type="text"
+                    id="title"
+                    name="title"
+                    placeholder="Example: Broken classroom fan"
+                    required
+                >
+
+                <label for="category">Issue Category</label>
+                <select id="category" name="category" required>
+                    <option value="">Select a category</option>
+                    <option value="Electrical">Electrical</option>
+                    <option value="Plumbing">Plumbing</option>
+                    <option value="Furniture">Furniture</option>
+                    <option value="Cleanliness">Cleanliness</option>
+                    <option value="Internet">Internet / Wi-Fi</option>
+                    <option value="Other">Other</option>
+                </select>
+
+                <label for="location">Issue Location</label>
+                <input
+                    type="text"
+                    id="location"
+                    name="location"
+                    placeholder="Example: Block A, Room 204"
+                    required
+                >
+
+                <label for="priority">Priority</label>
+                <select id="priority" name="priority" required>
+                    <option value="">Select priority</option>
+                    <option value="Low">Low</option>
+                    <option value="Medium">Medium</option>
+                    <option value="High">High</option>
+                </select>
+
+                <label for="description">Issue Description</label>
+                <textarea
+                    id="description"
+                    name="description"
+                    rows="5"
+                    placeholder="Describe the issue in detail..."
+                    required
+                ></textarea>
+
+                <label for="image">Upload Image (Optional)</label>
+                <input
+                    type="file"
+                    id="image"
+                    name="image"
+                    accept="image/*"
+                >
+
+                <button type="submit" class="login-submit">
+                    Submit Issue →
+                </button>
+
+            </form>
+
+        </section>
+
+    </main>
+
+</body>
+</html>
