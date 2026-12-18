@@ -1,43 +1,129 @@
+
 from flask import Flask, render_template, request, redirect, url_for, flash, session
 from werkzeug.security import generate_password_hash, check_password_hash
 from werkzeug.utils import secure_filename
+from PIL import Image, UnidentifiedImageError
+from dotenv import load_dotenv
+
 import sqlite3
 import os
 import uuid
-from PIL import Image, UnidentifiedImageError
+import psycopg
+from psycopg import IntegrityError
+from psycopg.rows import dict_row
+
+
+load_dotenv()
+
+
+def using_postgres():
+    return os.environ.get("USE_POSTGRES", "false").lower() == "true"
+
 
 app = Flask(__name__)
-app.secret_key = os.environ.get("SECRET_KEY", "campusfix-local-development-key")# IMAGE UPLOAD CONFIGURATION
-app.config["UPLOAD_FOLDER"] = os.path.join(app.root_path, "static", "uploads")
+
+app.secret_key = os.environ.get(
+    "SECRET_KEY",
+    "campusfix-local-development-key"
+)
+
+# IMAGE UPLOAD CONFIGURATION
+app.config["UPLOAD_FOLDER"] = os.path.join(
+    app.root_path, "static", "uploads"
+)
 app.config["MAX_CONTENT_LENGTH"] = 5 * 1024 * 1024
 
 os.makedirs(app.config["UPLOAD_FOLDER"], exist_ok=True)
+
+
 @app.errorhandler(413)
 def file_too_large(error):
     flash("Image is too large. Please upload an image under 5 MB.")
     return redirect(url_for("report_issue"))
 
+
+# DATABASE CONNECTION WRAPPER
+class DatabaseConnection:
+
+    def __init__(self, connection, postgres=False):
+        self.connection = connection
+        self.postgres = postgres
+
+    def execute(self, query, parameters=()):
+        if self.postgres:
+            query = query.replace("?", "%s")
+
+        return self.connection.execute(query, parameters)
+
+    def commit(self):
+        self.connection.commit()
+
+    def rollback(self):
+        self.connection.rollback()
+
+    def close(self):
+        self.connection.close()
+
+
 def get_db_connection():
-    connection = sqlite3.connect("database/campusfix.db")
+
+    if using_postgres():
+
+        database_url = os.environ.get("DATABASE_URL")
+
+        if not database_url:
+            raise RuntimeError("DATABASE_URL is not configured.")
+
+        connection = psycopg.connect(
+            database_url,
+            row_factory=dict_row
+        )
+
+        return DatabaseConnection(connection, postgres=True)
+
+    connection = sqlite3.connect(
+        os.path.join(app.root_path, "database", "campusfix.db")
+    )
+
     connection.row_factory = sqlite3.Row
-    return connection
+
+    return DatabaseConnection(connection)
 
 
+# DATABASE TEST ROUTE
 @app.route("/test-db")
 def test_db():
+
     connection = get_db_connection()
 
-    users = connection.execute(
-        "SELECT name FROM sqlite_master WHERE type='table'"
-    ).fetchall()
+    if using_postgres():
+
+        tables = connection.execute("""
+            SELECT table_name
+            FROM information_schema.tables
+            WHERE table_schema = 'public'
+            AND table_type = 'BASE TABLE'
+        """).fetchall()
+
+        table_names = [row["table_name"] for row in tables]
+
+    else:
+
+        tables = connection.execute(
+            "SELECT name FROM sqlite_master WHERE type='table'"
+        ).fetchall()
+
+        table_names = [row["name"] for row in tables]
 
     connection.close()
 
-    return f"Database connected successfully! Tables: {[row['name'] for row in users]}"
+    return f"Database connected successfully! Tables: {table_names}"
 
 
+# STUDENT REGISTRATION
 @app.route("/register", methods=["GET", "POST"])
 def register():
+
     if request.method == "POST":
 
         name = request.form.get("name", "").strip()
@@ -55,20 +141,27 @@ def register():
             flash("Passwords do not match.")
 
         else:
+
             connection = get_db_connection()
 
             try:
+
                 hashed_password = generate_password_hash(password)
 
                 connection.execute(
-                    "INSERT INTO users (name, email, password, role) VALUES (?, ?, ?, ?)",
+                    """
+                    INSERT INTO users (name, email, password, role)
+                    VALUES (?, ?, ?, ?)
+                    """,
                     (name, email, hashed_password, "student")
                 )
 
                 connection.commit()
+
                 flash("Account created successfully! You can now log in.")
 
-            except sqlite3.IntegrityError:
+            except (sqlite3.IntegrityError, IntegrityError):
+
                 flash("This email is already registered.")
 
             finally:
@@ -77,13 +170,16 @@ def register():
     return render_template("register.html")
 
 
+# HOME PAGE
 @app.route("/")
 def home():
     return render_template("index.html")
 
 
+# LOGIN
 @app.route("/login", methods=["GET", "POST"])
 def login():
+
     if request.method == "POST":
 
         email = request.form.get("email", "").strip().lower()
@@ -106,6 +202,7 @@ def login():
         ):
 
             session.clear()
+
             session["user_id"] = user["id"]
             session["user_name"] = user["name"]
             session["user_role"] = user["role"]
@@ -114,8 +211,8 @@ def login():
 
             if user["role"] == "admin":
                 return redirect(url_for("admin_dashboard"))
-            else:
-                return redirect(url_for("student_dashboard"))
+
+            return redirect(url_for("student_dashboard"))
 
         else:
             flash("Invalid email, password, or account type.")
@@ -123,6 +220,7 @@ def login():
     return render_template("login.html")
 
 
+# ADMIN DASHBOARD
 @app.route("/admin-dashboard")
 def admin_dashboard():
 
@@ -136,7 +234,6 @@ def admin_dashboard():
 
     connection = get_db_connection()
 
-    # Get all issues along with student details and feedback
     issues = connection.execute("""
         SELECT
             issues.*,
@@ -150,13 +247,12 @@ def admin_dashboard():
         ORDER BY issues.created_at DESC
     """).fetchall()
 
-    # Get dashboard statistics
     stats = connection.execute("""
         SELECT
             COUNT(*) AS total,
-            SUM(CASE WHEN status = 'Pending' THEN 1 ELSE 0 END) AS pending,
-            SUM(CASE WHEN status = 'In Progress' THEN 1 ELSE 0 END) AS in_progress,
-            SUM(CASE WHEN status = 'Resolved' THEN 1 ELSE 0 END) AS resolved
+            COALESCE(SUM(CASE WHEN status = 'Pending' THEN 1 ELSE 0 END), 0) AS pending,
+            COALESCE(SUM(CASE WHEN status = 'In Progress' THEN 1 ELSE 0 END), 0) AS in_progress,
+            COALESCE(SUM(CASE WHEN status = 'Resolved' THEN 1 ELSE 0 END), 0) AS resolved
         FROM issues
     """).fetchone()
 
@@ -169,6 +265,7 @@ def admin_dashboard():
     )
 
 
+# STUDENT DASHBOARD
 @app.route("/student-dashboard")
 def student_dashboard():
 
@@ -198,9 +295,9 @@ def student_dashboard():
     stats = connection.execute("""
         SELECT
             COUNT(*) AS total,
-            SUM(CASE WHEN status = 'Pending' THEN 1 ELSE 0 END) AS pending,
-            SUM(CASE WHEN status = 'In Progress' THEN 1 ELSE 0 END) AS in_progress,
-            SUM(CASE WHEN status = 'Resolved' THEN 1 ELSE 0 END) AS resolved
+            COALESCE(SUM(CASE WHEN status = 'Pending' THEN 1 ELSE 0 END), 0) AS pending,
+            COALESCE(SUM(CASE WHEN status = 'In Progress' THEN 1 ELSE 0 END), 0) AS in_progress,
+            COALESCE(SUM(CASE WHEN status = 'Resolved' THEN 1 ELSE 0 END), 0) AS resolved
         FROM issues
         WHERE user_id = ?
     """, (user_id,)).fetchone()
@@ -214,6 +311,7 @@ def student_dashboard():
     )
 
 
+# REPORT AN ISSUE
 @app.route("/report-issue", methods=["GET", "POST"])
 def report_issue():
 
@@ -224,6 +322,7 @@ def report_issue():
     if session.get("user_role") != "student":
         flash("Only students can report issues.")
         return redirect(url_for("home"))
+
     if request.method == "POST":
 
         title = request.form.get("title", "").strip()
@@ -236,7 +335,6 @@ def report_issue():
             flash("Please fill in all required fields.")
             return redirect(url_for("report_issue"))
 
-        
         # HANDLE OPTIONAL IMAGE UPLOAD
         image = request.files.get("image")
         image_filename = None
@@ -263,6 +361,7 @@ def report_issue():
                 return redirect(url_for("report_issue"))
 
             try:
+
                 uploaded_image = Image.open(image.stream)
 
                 actual_format = uploaded_image.format
@@ -275,6 +374,7 @@ def report_issue():
                 image.stream.seek(0)
 
             except (UnidentifiedImageError, OSError, ValueError):
+
                 flash("Invalid or corrupted image. Please upload a genuine image.")
                 return redirect(url_for("report_issue"))
 
@@ -283,7 +383,6 @@ def report_issue():
             image.save(
                 os.path.join(app.config["UPLOAD_FOLDER"], image_filename)
             )
-
 
         connection = get_db_connection()
 
@@ -308,16 +407,13 @@ def report_issue():
         connection.close()
 
         flash("Your issue has been reported successfully!")
-        return redirect(url_for("student_dashboard"))
-        connection.commit()
-        connection.close()
 
-        flash("Your issue has been reported successfully!")
         return redirect(url_for("student_dashboard"))
 
     return render_template("report_issue.html")
 
 
+# UPDATE ISSUE (ADMIN)
 @app.route("/update-issue/<int:issue_id>", methods=["POST"])
 def update_issue(issue_id):
 
@@ -362,7 +458,7 @@ def update_issue(issue_id):
     return redirect(url_for("admin_dashboard"))
 
 
-# STUDENT FEEDBACK ROUTE
+# STUDENT FEEDBACK
 @app.route("/submit-feedback/<int:issue_id>", methods=["POST"])
 def submit_feedback(issue_id):
 
@@ -379,6 +475,7 @@ def submit_feedback(issue_id):
 
     try:
         rating = int(rating)
+
     except (ValueError, TypeError):
         flash("Please select a valid rating.")
         return redirect(url_for("student_dashboard"))
@@ -419,6 +516,7 @@ def submit_feedback(issue_id):
         return redirect(url_for("student_dashboard"))
 
     try:
+
         connection.execute(
             """
             INSERT INTO feedback (issue_id, user_id, rating, comment)
@@ -428,10 +526,13 @@ def submit_feedback(issue_id):
         )
 
         connection.commit()
+
         flash("Thank you! Your feedback has been submitted successfully.")
 
-    except sqlite3.IntegrityError:
+    except (sqlite3.IntegrityError, IntegrityError):
+
         connection.rollback()
+
         flash("Feedback could not be submitted. It may already exist.")
 
     finally:
@@ -440,6 +541,7 @@ def submit_feedback(issue_id):
     return redirect(url_for("student_dashboard"))
 
 
+# LOGOUT
 @app.route("/logout")
 def logout():
 
