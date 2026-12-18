@@ -90,36 +90,6 @@ def get_db_connection():
     return DatabaseConnection(connection)
 
 
-# DATABASE TEST ROUTE
-@app.route("/test-db")
-def test_db():
-
-    connection = get_db_connection()
-
-    if using_postgres():
-
-        tables = connection.execute("""
-            SELECT table_name
-            FROM information_schema.tables
-            WHERE table_schema = 'public'
-            AND table_type = 'BASE TABLE'
-        """).fetchall()
-
-        table_names = [row["table_name"] for row in tables]
-
-    else:
-
-        tables = connection.execute(
-            "SELECT name FROM sqlite_master WHERE type='table'"
-        ).fetchall()
-
-        table_names = [row["name"] for row in tables]
-
-    connection.close()
-
-    return f"Database connected successfully! Tables: {table_names}"
-
-
 # STUDENT REGISTRATION
 @app.route("/register", methods=["GET", "POST"])
 def register():
